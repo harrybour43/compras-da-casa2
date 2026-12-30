@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="COMPRAS DA CASA" />
+  <title>COMPRAS DA CASA</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./assets/icons/icon-192.png" />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <!-- Notificações flutuantes -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- ===================================================================== -->
+  <!-- TELA 0: CARREGAMENTO / AVISO DE CONFIGURAÇÃO                          -->
+  <!-- ===================================================================== -->
+  <section id="view-loading" class="view view-center">
+    <div class="card card-narrow text-center">
+      <div class="brand-badge">CC</div>
+      <h1 class="brand-title">COMPRAS DA CASA</h1>
+      <p id="loading-message" class="muted mt-8">Conectando...</p>
+      <div id="config-warning" class="alert-box hidden">
+        <strong>Configuração pendente:</strong> abra o arquivo <code>js/firebase-config.js</code> no VS Code e cole as chaves do seu projeto Firebase.
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- TELA 1: LOGIN / CADASTRO                                              -->
+  <!-- ===================================================================== -->
+  <section id="view-auth" class="view view-center hidden">
+    <div class="card card-narrow">
+      <div class="text-center mb-16">
+        <div class="brand-badge">CC</div>
+        <h1 class="brand-title">COMPRAS DA CASA</h1>
+        <p class="muted mt-4">A lista da família sempre atualizada</p>
+      </div>
+
+      <button id="btn-google-login" type="button" class="btn btn-google btn-full">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/>
+          <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1C3.3 21.3 7.3 24 12 24z"/>
+          <path fill="#FBBC05" d="M5.3 14.3c-.2-.7-.4-1.5-.4-2.3s.1-1.6.4-2.3V6.6H1.3C.5 8.2 0 10 0 12s.5 3.8 1.3 5.4l4-3.1z"/>
+          <path fill="#EA4335" d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.5-3.5C18 1.1 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/>
+        </svg>
+        Entrar com Google
+      </button>
+
+      <div class="divider"><span>ou com e-mail e senha</span></div>
+
+      <div class="segmented mb-12" role="tablist">
+        <button id="auth-tab-login" type="button" class="segmented-btn active" role="tab" aria-selected="true">Entrar</button>
+        <button id="auth-tab-register" type="button" class="segmented-btn" role="tab" aria-selected="false">Criar conta</button>
+      </div>
+
+      <form id="form-auth" class="stack-12" novalidate>
+        <div id="field-auth-name" class="field hidden">
+          <label for="auth-name">Seu nome</label>
+          <input id="auth-name" type="text" autocomplete="name" placeholder="Ex.: Maria" />
+        </div>
+
+        <div class="field">
+          <label for="auth-email">E-mail</label>
+          <input id="auth-email" type="email" autocomplete="email" placeholder="voce@exemplo.com" required />
+        </div>
+
+        <div class="field">
+          <label for="auth-password">Senha</label>
+          <input id="auth-password" type="password" autocomplete="current-password" placeholder="Mínimo de 6 caracteres" minlength="6" required />
+        </div>
+
+        <p id="auth-error" class="form-error hidden" role="alert"></p>
+
+        <button id="btn-auth-submit" type="submit" class="btn btn-primary btn-full">Entrar</button>
+      </form>
+
+      <div class="text-center mt-12">
+        <button id="btn-forgot-password" type="button" class="btn-link">Esqueci minha senha</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- TELA 2: CONECTAR À CASA (APENAS NO PRIMEIRO ACESSO)                   -->
+  <!-- ===================================================================== -->
+  <section id="view-family" class="view view-center hidden">
+    <div class="card card-narrow">
+      <div class="text-center mb-16">
+        <div class="brand-badge">CC</div>
+        <h2 class="section-title">Bem-vindo(a)!</h2>
+        <p id="family-user-greeting" class="muted mt-4">Conecte-se à lista da sua casa.</p>
+      </div>
+
+      <p id="family-error" class="form-error hidden mb-12" role="alert"></p>
+
+      <form id="form-join-family" class="subcard stack-10 mb-12">
+        <h3>Entrar com código da família</h3>
+        <p class="small muted">Digite o código de 6 letras enviado por quem criou a lista.</p>
+        <div class="inline-group">
+          <input id="input-invite-code" type="text" maxlength="8" placeholder="EX: A7K9M2" autocomplete="off" class="input-code" required />
+          <button type="submit" class="btn btn-primary">Entrar</button>
+        </div>
+      </form>
+
+      <form id="form-create-family" class="subcard stack-10">
+        <h3>Criar uma nova lista da casa</h3>
+        <p class="small muted">Você receberá um código para adicionar os outros moradores.</p>
+        <div class="inline-group">
+          <input id="input-family-name" type="text" maxlength="40" placeholder="Ex.: Casa da Família" required />
+          <button type="submit" class="btn btn-secondary">Criar</button>
+        </div>
+      </form>
+
+      <div class="text-center mt-16">
+        <button id="btn-family-logout" type="button" class="btn-link danger-text">Sair desta conta</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- TELA 3: APLICATIVO PRINCIPAL (LISTA SIMPLES E DIRETA)                 -->
+  <!-- ===================================================================== -->
+  <section id="view-main" class="view app-shell hidden">
+    <!-- Cabeçalho limpo -->
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="header-brand">
+          <h1 id="header-family-name">COMPRAS DA CASA</h1>
+          <div class="sync-row">
+            <span id="sync-dot" class="sync-dot online" aria-hidden="true"></span>
+            <span id="sync-text" class="sync-text">Sincronizado</span>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button id="btn-install-pwa" type="button" class="btn-icon hidden" title="Instalar aplicativo" aria-label="Instalar aplicativo">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+          </button>
+          <button id="btn-open-family" type="button" class="btn-icon" title="Casa e membros" aria-label="Configurações da casa e convite">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Conteúdo principal -->
+    <main class="app-content">
+      <!-- Faixa discreta: local da compra + total estimado -->
+      <section class="utility-strip" aria-label="Local da compra e total">
+        <button id="btn-open-location" type="button" class="location-pill" title="Definir mercado ou usar GPS">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+            <circle cx="12" cy="10" r="3"/>
+          </svg>
+          <span id="location-display">Definir local</span>
+        </button>
+
+        <div id="total-pill" class="total-pill hidden" title="Total estimado dos itens com preço">
+          <span class="total-label">Est.</span>
+          <strong id="stat-total">R$ 0,00</strong>
+        </div>
+      </section>
+
+      <!-- Apenas 2 abas claras -->
+      <nav class="segmented mb-12" role="tablist" aria-label="Status dos itens">
+        <button id="tab-pending" type="button" class="segmented-btn active" role="tab" aria-selected="true">
+          Faltam <span id="count-pending" class="pill">0</span>
+        </button>
+        <button id="tab-purchased" type="button" class="segmented-btn" role="tab" aria-selected="false">
+          Comprados <span id="count-purchased" class="pill">0</span>
+        </button>
+      </nav>
+
+      <!-- Busca simples -->
+      <div class="search-wrap mb-10">
+        <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"/>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input id="input-search" type="search" placeholder="Buscar item na lista..." aria-label="Buscar item na lista" />
+      </div>
+
+      <!-- Chips dinâmicos de categorias (só aparece se houver 2+ categorias na aba) -->
+      <div id="category-chips" class="category-chips hidden" role="group" aria-label="Filtrar por corredor"></div>
+
+      <!-- Ação para limpar comprados -->
+      <div id="purchased-actions" class="purchased-actions hidden">
+        <span class="small muted">Itens comprados ficam salvos no autocomplete.</span>
+        <button id="btn-clear-purchased" type="button" class="btn btn-sm btn-danger-soft">Limpar lista</button>
+      </div>
+
+      <!-- Lista de produtos -->
+      <div id="items-list" class="items-list" aria-live="polite"></div>
+    </main>
+
+    <!-- Botão principal na zona do polegar -->
+    <div class="fab-wrap">
+      <button id="btn-add-item" type="button" class="btn btn-primary fab-btn">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="12" y1="5" x2="12" y2="19"/>
+          <line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        <span>Adicionar item</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: ADICIONAR / EDITAR ITEM (COM AUTOCOMPLETE E CÂMERA)          -->
+  <!-- ===================================================================== -->
+  <div id="modal-item" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-item-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="modal-item-title">Adicionar item</h2>
+        <button id="btn-close-item-modal" type="button" class="btn-icon-dark" aria-label="Fechar">×</button>
+      </div>
+
+      <form id="form-item" class="modal-body stack-14" autocomplete="off">
+        <input id="item-id" type="hidden" />
+
+        <!-- Nome do produto com autocomplete visual (thumbnail + nome) -->
+        <div class="field autocomplete-wrap" id="autocomplete-wrap">
+          <label for="item-name">O que precisa comprar? *</label>
+          <input
+            id="item-name"
+            type="text"
+            placeholder="Ex.: Leite integral, arroz, sabão..."
+            maxlength="80"
+            required
+            autocomplete="off"
+          />
+          <div id="autocomplete-list" class="autocomplete-list hidden" role="listbox" aria-label="Sugestões de produtos"></div>
+        </div>
+
+        <!-- Foto pela câmera ou galeria (convertida para thumbnail leve) -->
+        <div class="photo-picker">
+          <div id="item-photo-preview" class="photo-preview" aria-label="Prévia da foto do produto">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+              <circle cx="12" cy="13" r="4"/>
+            </svg>
+          </div>
+
+          <div class="photo-picker-actions">
+            <span class="photo-picker-label">Foto do produto <span class="muted">(opcional)</span></span>
+            <div class="photo-buttons">
+              <button id="btn-take-photo" type="button" class="btn btn-sm btn-soft">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                  <circle cx="12" cy="13" r="4"/>
+                </svg>
+                Câmera
+              </button>
+              <button id="btn-pick-gallery" type="button" class="btn btn-sm btn-outline">Galeria</button>
+              <button id="btn-remove-photo" type="button" class="btn btn-sm btn-danger-soft hidden">Remover</button>
+            </div>
+            <span id="photo-status" class="small muted">Reduzida automaticamente para carregar rápido.</span>
+          </div>
+
+          <!-- Inputs ocultos para câmera traseira e galeria -->
+          <input id="input-photo-camera" type="file" accept="image/*" capture="environment" class="hidden" />
+          <input id="input-photo-gallery" type="file" accept="image/*" class="hidden" />
+        </div>
+
+        <!-- Quantidade com botões grandes (- / +) e Corredor -->
+        <div class="grid-qty-type">
+          <div class="field">
+            <label for="item-quantity">Quantidade</label>
+            <div class="stepper">
+              <button id="btn-qty-minus" type="button" class="stepper-btn" aria-label="Diminuir quantidade">−</button>
+              <input id="item-quantity" type="number" inputmode="decimal" step="any" min="0.01" value="1" required />
+              <button id="btn-qty-plus" type="button" class="stepper-btn" aria-label="Aumentar quantidade">+</button>
+              <select id="item-unit" aria-label="Unidade"></select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="item-type">Tipo</label>
+            <select id="item-type"></select>
+          </div>
+        </div>
+
+        <!-- Campos extras organizados sem poluir a tela -->
+        <details id="item-extra-details" class="details-box">
+          <summary class="details-summary">
+            <span>Marca, volume, preço e observação</span>
+            <span id="details-badge" class="details-badge hidden">Preenchido</span>
+          </summary>
+
+          <div class="details-body stack-12">
+            <div class="grid-2">
+              <div class="field">
+                <label for="item-brand">Marca</label>
+                <input id="item-brand" type="text" placeholder="Ex.: Itambé" maxlength="50" />
+              </div>
+
+              <div class="field">
+                <label for="item-price">Preço unitário (R$)</label>
+                <input id="item-price" type="text" inputmode="decimal" placeholder="Ex.: 5,49" />
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="field">
+                <label for="item-volume-value">Volume / Peso</label>
+                <div class="combo-field">
+                  <input id="item-volume-value" type="number" inputmode="decimal" step="any" min="0" placeholder="Ex.: 1" />
+                  <select id="item-volume-unit" aria-label="Unidade de volume"></select>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="item-notes">Observação</label>
+                <input id="item-notes" type="text" placeholder="Ex.: Sem lactose" maxlength="100" />
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <div class="modal-footer">
+          <button id="btn-delete-item" type="button" class="btn btn-danger-soft hidden">Excluir</button>
+          <button id="btn-save-item" type="submit" class="btn btn-primary btn-full">Salvar na lista</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: LOCAL DA COMPRA E MERCADOS SALVOS                            -->
+  <!-- ===================================================================== -->
+  <div id="modal-location" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-location-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="modal-location-title">Onde você está comprando?</h2>
+        <button id="btn-close-location-modal" type="button" class="btn-icon-dark" aria-label="Fechar">×</button>
+      </div>
+
+      <div class="modal-body stack-14">
+        <p class="small muted">O local escolhido é gravado automaticamente com data e hora quando você marca um item como comprado.</p>
+
+        <button id="btn-modal-gps" type="button" class="btn btn-primary btn-full">
+          Usar minha localização atual (GPS)
+        </button>
+
+        <form id="form-manual-location" class="subcard stack-10">
+          <div class="field">
+            <label for="input-manual-place">Ou digite o mercado / loja</label>
+            <input id="input-manual-place" type="text" maxlength="80" placeholder="Ex.: Assaí, Feira Livre, Padaria..." required />
+          </div>
+
+          <label class="checkbox-inline">
+            <input id="chk-save-store" type="checkbox" checked />
+            <span>Salvar na lista de mercados da família</span>
+          </label>
+
+          <button type="submit" class="btn btn-secondary btn-full">Definir este local</button>
+        </form>
+
+        <div>
+          <div class="row-between mb-8">
+            <h3>Mercados salvos</h3>
+            <button id="btn-clear-location" type="button" class="btn-link small">Limpar local</button>
+          </div>
+          <div id="saved-stores-list" class="stack-8"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: CASA, CÓDIGO DE CONVITE E CONTA                              -->
+  <!-- ===================================================================== -->
+  <div id="modal-family" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-family-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="modal-family-title">Minha Casa</h2>
+        <button id="btn-close-family-modal" type="button" class="btn-icon-dark" aria-label="Fechar">×</button>
+      </div>
+
+      <div class="modal-body stack-14">
+        <div class="subcard stack-10">
+          <span class="small muted">Nome da casa</span>
+          <strong id="modal-family-name" class="text-lg">COMPRAS DA CASA</strong>
+
+          <div class="invite-box">
+            <div>
+              <span class="small muted">Código de convite da família</span>
+              <div id="modal-invite-code" class="invite-code">------</div>
+            </div>
+            <div class="stack-6">
+              <button id="btn-copy-code" type="button" class="btn btn-sm btn-primary">Copiar</button>
+              <button id="btn-regen-code" type="button" class="btn btn-sm btn-outline">Novo</button>
+            </div>
+          </div>
+          <p class="small muted">Envie este código para os moradores da casa. Cada pessoa digita apenas no primeiro acesso.</p>
+        </div>
+
+        <div>
+          <h3 class="mb-8">Pessoas na lista</h3>
+          <div id="modal-members-list" class="stack-8"></div>
+        </div>
+
+        <div class="subcard stack-6">
+          <h3>Instalar no celular</h3>
+          <p class="small muted"><strong>Android (Chrome):</strong> toque no menu ⋮ e escolha <em>Instalar app</em>.</p>
+          <p class="small muted"><strong>iPhone (Safari):</strong> toque em <em>Compartilhar</em> e depois em <em>Adicionar à Tela de Início</em>.</p>
+        </div>
+
+        <div class="modal-footer-stack">
+          <button id="btn-leave-family" type="button" class="btn btn-outline btn-full">Trocar de casa</button>
+          <button id="btn-logout" type="button" class="btn btn-danger-soft btn-full">Sair da conta</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
